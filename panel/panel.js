@@ -40,6 +40,8 @@
 
     // ---------- små hjelpere ----------
     const ICONS = {
+        heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+        copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/>',
         phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
         back: '<path d="M15 6l-6 6 6 6"/>',
         home: '<circle cx="12" cy="12" r="6"/>',
@@ -554,6 +556,58 @@
         });
     }
 
+    // ---------- donasjon ----------
+    const DONATE = [
+        { name: 'Bitcoin', code: 'BTC', network: 'Bitcoin-nettverket', tokens: ['BTC'],
+          address: 'bc1qvnxlsfrj5cqdw65etuvs3sd6aqv4hx7zzkcl9c' },
+        { name: 'Ethereum', code: 'ETH', network: 'Ethereum mainnet (ERC-20)', tokens: ['ETH', 'USDC'],
+          address: '0x8F30264daE0528Fb589ccb34407f9a2808A68968' },
+        { name: 'Polygon', code: 'POL', network: 'Polygon PoS', tokens: ['POL', 'USDC', 'USDC.e'],
+          address: '0x8F30264daE0528Fb589ccb34407f9a2808A68968', note: 'Samme adresse som Ethereum, men et annet nettverk.' },
+        { name: 'Monero', code: 'XMR', network: 'Monero-nettverket', tokens: ['XMR'],
+          address: '88yKbu4xY33FJw6zjg3sfUBwHrwHotwKXiXJs4BiDf4JiXrkYtCkZoQPy4ZpLzmNhEi7VQbSfsjaELKCZF9NAyw653p73Qr' },
+    ];
+
+    async function copyText(text, el) {
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch {
+            // Reserve: marker teksten og kopier på gamlemåten
+            const r = document.createRange();
+            r.selectNodeContents(el);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(r);
+            try { document.execCommand('copy'); } catch { return toast('Marker adressen og kopier den selv', true); }
+        }
+        toast('Adressen er kopiert');
+    }
+
+    function openDonate() {
+        closeMenu();
+        const close = () => { bd.remove(); document.removeEventListener('keydown', onKey, true); };
+        const onKey = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } };
+        const items = DONATE.map((c) => {
+            const addr = h('code', { class: 'addr', text: c.address });
+            return h('div', { class: 'coin' },
+                h('div', { class: 'coin-head' },
+                    h('span', { class: 'coin-name', text: c.name }),
+                    h('span', { class: 'coin-tokens' }, ...c.tokens.map((t) => h('span', { class: 'chip', text: t })))),
+                h('div', { class: 'hint', text: c.note ? `${c.network}. ${c.note}` : c.network }),
+                h('div', { class: 'addr-row' }, addr,
+                    h('button', { class: 'btn sm', type: 'button', title: `Kopier ${c.name}-adressen`, onclick: () => copyText(c.address, addr) }, icon('copy'), 'Kopier')));
+        });
+        const box = h('div', { class: 'dialog donate', role: 'dialog', 'aria-label': 'Støtt prosjektet' },
+            h('h2', {}, icon('heart'), ' Støtt prosjektet'),
+            h('p', { class: 'desc', text: 'Synes du dette er nyttig? Alle bidrag settes stor pris på, uansett størrelse.' }),
+            ...items,
+            h('p', { class: 'warn', text: 'Send bare på nettverket som står ved adressen. Mynter sendt på feil nettverk kan gå tapt.' }),
+            h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: () => close() }, 'Lukk')));
+        const bd = h('div', { class: 'backdrop', onpointerdown: (ev) => { if (ev.target === bd) close(); } }, box);
+        document.addEventListener('keydown', onKey, true);
+        document.body.append(bd);
+    }
+
     async function rename(udid) {
         const d = state.devices.get(udid);
         const serial = serialOf(d) || udid;
@@ -636,6 +690,7 @@
                 state.open.size && !isMobile() ? ` · ${state.open.size} åpne` : ''),
             h('div', { class: 'spacer' }),
             sizeSeg,
+            iconBtn('heart', 'Støtt prosjektet', openDonate, { class: 'donate-btn' }),
             iconBtn('gear', 'Innstillinger', openSettings),
         );
     }
@@ -803,6 +858,8 @@
         }
         body.append(card('System', null,
             row('ws-scrcpy-web', version ? `Versjon ${version}` : 'Versjon ukjent', h('span', { class: `live-dot ${state.trackerOnline || DEMO ? 'on' : ''}` })),
+            row('Støtt prosjektet', 'Er du fornøyd og vil gi noe tilbake? Donasjoner i krypto er hjertelig velkomne.',
+                h('button', { class: 'btn sm', type: 'button', onclick: openDonate }, icon('heart'), 'Doner')),
             row('Avansert', 'Appens opprinnelige side med alle innstillinger. Knappen «Tilbake til panelet» nede i venstre hjørne tar deg tilbake.',
                 h('button', { class: 'btn sm', type: 'button', onclick: () => { location.href = '/?classic=1'; } }, icon('external'), 'Åpne'))));
     }

@@ -353,3 +353,25 @@ input.switch::after {
 input.switch:checked { background: var(--accent); }
 input.switch:checked::after { transform: translateX(18px); }
 input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- donasjon ---------- */
+.donate-btn { color: #ff6b8b; }
+.donate-btn:hover { color: #ff8aa3; }
+.dialog.donate { width: min(520px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; gap: 12px; }
+.dialog.donate h2 { display: flex; align-items: center; gap: 8px; }
+.dialog.donate h2 .ico { width: 18px; height: 18px; color: #ff6b8b; }
+.dialog.donate .desc { margin: -4px 0 0; color: var(--muted); }
+.coin { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; display: grid; gap: 6px; background: var(--panel-2); }
+.coin-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.coin-name { font-weight: 600; }
+.coin-tokens { display: flex; gap: 4px; flex-wrap: wrap; }
+.chip { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: #a9c1ff; font-weight: 600; }
+.addr-row { display: flex; align-items: center; gap: 8px; }
+.addr {
+    flex: 1; min-width: 0; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--bg); border: 1px solid var(--line-2); border-radius: 6px; padding: 6px 8px;
+    word-break: break-all; user-select: all; color: var(--text);
+}
+.addr-row .btn { flex: none; }
+.addr-row .btn .ico { width: 14px; height: 14px; }
+.dialog.donate .warn { margin: 0; font-size: 12px; color: var(--warn); }

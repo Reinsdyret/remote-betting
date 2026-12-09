@@ -42,6 +42,7 @@ Ingen autostart, ingen åpne porter, ingen Funnel. Alt ligger i denne mappen.
   «Vis alle kontroller» (appens egen verktøylinje) og «Gi nytt navn».
 - Tannhjulet åpner innstillingene. Den gamle siden ligger under System → Avansert (`/?classic=1`).
 - Skal du ta opp en demo? Innstillinger → «Skjul sensitiv info» skjuler serienumre, brukernavn, IP-er og Tailscale-innlogginger i panelet. Mobilskjermene og den gamle siden vises som de er.
+- ♥ øverst (og Innstillinger → System → Støtt prosjektet) viser donasjonsadressene med kopier-knapp.
 - Demo uten innlogging og uten mobiler: `/panel/?demo` (5 falske enheter) eller `/panel/?demo=20` (opptil 60). Ingenting sendes til ekte mobiler.
 - Testversjon for utvikling (egen database, uten innlogging, kun lokalt, uten Tailscale):
   `scripts/test-instance.sh start` gir http://127.0.0.1:8180/panel/, og `stop` sletter den igjen.
