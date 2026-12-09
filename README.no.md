@@ -19,7 +19,7 @@ Ingen autostart, ingen åpne porter, ingen Funnel. Alt ligger i denne mappen.
 
 1. **Lag innlogging i appen (før noe eksponeres):**
    `./start.sh --local` → åpne http://127.0.0.1:8080/?classic=1 på Mac-en → **Settings → Users**:
-   lag en admin-bruker med sterkt passord (fra passordbehandler) og slå på innlogging.
+   trykk **manage users**, lag en admin-bruker med sterkt passord (fra passordbehandler), og trykk **enable login**.
    Koble til mobilene og gi hver et navn (device label). Deretter `./stop.sh`.
    `./start.sh` nekter å koble til Tailscale før innlogging er på.
 2. **Tailscale-konto:** lag en gratis konto (Personal) på tailscale.com. Logg inn med en konto som har
