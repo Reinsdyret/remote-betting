@@ -5,7 +5,7 @@ See and control the Android phones plugged into your computer from a browser: on
 It is a thin, security-focused layer on top of [ws-scrcpy-web](https://github.com/bilbospocketses/ws-scrcpy-web) (which in turn uses [scrcpy](https://github.com/Genymobile/scrcpy)):
 
 - **A new panel UI**: device list, several live phones side by side on desktop, one full-screen phone at a time on mobile, a settings page, an access log, quality presets and a demo mode.
-- **Locked down by default**: the app only listens on `127.0.0.1`. Remote access goes only through `tailscale serve` (HTTPS, inside your tailnet), never the public internet. Login is required, and an access-log proxy records who connected and alerts on anyone unexpected.
+- **Locked down by default**: the app only listens on `127.0.0.1`. Remote access goes only through `tailscale serve` (HTTPS, inside your tailnet), never the public internet. Remote access requires login, and an access-log proxy records who connected and alerts on anyone unexpected.
 - **No background services**: nothing autostarts. One command starts everything, one stops it, and one removes all of it.
 
 | Desktop: several phones side by side | Mobile: one phone at a time |
@@ -34,7 +34,7 @@ On the computer the phones are plugged into:
 
 | What | Why | How to get it |
 |---|---|---|
-| macOS (Apple silicon or Intel) | only platform supported so far | |
+| macOS | only platform supported so far (tested on Apple silicon; Intel should work but is untested) | |
 | [Homebrew](https://brew.sh) | installs Tailscale and adb | `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"` |
 | git | fetches ws-scrcpy-web | `xcode-select --install` |
 | [nvm](https://github.com/nvm-sh/nvm#installing-and-updating) | installs the Node version the app needs (your default Node is untouched) | see link |
@@ -43,7 +43,7 @@ On the computer the phones are plugged into:
 | Node 24 | runs the app | installed by `./setup.sh` via nvm |
 | ~1 GB free disk | app + build | |
 
-On each Android phone you want to control:
+On each Android phone you want to control (Android 5.0 or newer):
 
 1. Settings → About phone → tap **Build number** 7 times to unlock Developer options.
 2. Developer options → turn on **USB debugging**.
@@ -58,17 +58,18 @@ For remote access you also need a free Tailscale account and the Tailscale app o
 ## Quick start (local only)
 
 ```bash
-git clone <this repo> && cd <repo>
+git clone https://github.com/Reinsdyret/remote-betting.git && cd remote-betting
 ./setup.sh             # one-time install and build (can be re-run safely)
 ./start.sh --local     # start without Tailscale
 ```
 
 Open **http://127.0.0.1:8080** on the same computer.
 
-The first time:
-1. Open **http://127.0.0.1:8080/?classic=1** → **Settings → Users** and create an admin user with a strong password.
-2. Turn on **require login**. `./start.sh` (the remote mode) refuses to expose anything until login is on.
-3. Go back to http://127.0.0.1:8080. The classic page has a "← Tilbake til panelet" (back to panel) button in the bottom-left corner. Sign in and give each phone a name.
+The first time, set up a login. Remote mode refuses to start without one.
+1. Open **http://127.0.0.1:8080/?classic=1** (the original ws-scrcpy-web page) → **Settings → Users**.
+2. Click **manage users** and add an admin user with a strong password, for example from a password manager.
+3. Click **enable login**.
+4. Click **"← Tilbake til panelet"** (back to panel) in the bottom-left corner. Sign in, then give each phone a name under ⋯ → rename or in Settings.
 
 `./stop.sh` stops everything.
 
@@ -76,7 +77,7 @@ The first time:
 
 | Command | What it does |
 |---|---|
-| `./setup.sh` | Installs and builds. Re-run after changing `WSW_VERSION` in `config.env` |
+| `./setup.sh` | Installs and builds. Safe to re-run. To update ws-scrcpy-web, read its changelog, change `WSW_VERSION` in `config.env` and re-run |
 | `./start.sh` | Starts the app, proxy and Tailscale, then prints the URL to open |
 | `./start.sh --local` | Starts without Tailscale (local use and first-time setup) |
 | `./stop.sh` | Stops everything and verifies nothing is left running or listening |
@@ -128,6 +129,7 @@ Troubleshooting:
 ## Using the panel
 
 - **Desktop:** click a phone in the list to open it as a tile. You can open several side by side, and S/M/L changes the size. Your keyboard goes to the active tile only: the one with the blue border and the "tastatur" badge.
+- **Mouse:** click to tap, drag to swipe. The scroll wheel or trackpad scrolls, at a speed that follows yours. Right-click is Back and middle-click is Home.
 - **Mobile:** pick a phone and it opens full screen, with Back/Home/Recents at the bottom.
 - **⋯ on a phone:** volume, power, screen off/on, screenshot, reconnect, all controls, rename.
 - **Settings (gear):** image quality presets (data saver up to the phone's native resolution), scroll speed, device names, password change, access log, and the original ws-scrcpy-web page.
@@ -144,7 +146,8 @@ Troubleshooting:
   Keep both of these if you change the setup.
 - Use `tailscale serve`, **never** `tailscale funnel`. The policy has no funnel attribute and `start.sh` stops if Funnel is on.
 - The browser terminal (adb shell) is deliberately not built. The app's file browser cannot be disabled; it is protected by login and the access rules.
-- `logs/access.log` records every request and stream with Tailscale login and IP. The query string is never logged.
+- `logs/access.log` records every request and stream with Tailscale login and IP. From the query string, only the connection type and device ID are logged, never the rest (it can contain tokens).
+- While the app runs, the computer is kept awake (`caffeinate`, stopped together with the app). Closing a laptop lid still puts it to sleep.
 - Never commit `state/` (Tailscale keys), `data/` (password hash), `logs/` or `config.env`. They are in `.gitignore`.
 
 **If you lose the phone you control from:**
@@ -166,12 +169,15 @@ adb (`android-platform-tools`) is left installed. Remove it with `brew uninstall
 | Path | Contents |
 |---|---|
 | `setup.sh`, `start.sh`, `stop.sh`, `status.sh`, `uninstall.sh` | the commands above |
+| `scripts/common.sh` | shared paths and helpers for the scripts |
 | `config.example.env` | settings template |
 | `panel/` | the panel UI (plain HTML/CSS/JS, no build step) |
 | `proxy/access-log-proxy.mjs` | loopback proxy: access log, alerts, endpoint blocklist, serves the panel and its device list |
 | `scripts/patch-bind.sh`, `scripts/patch-scroll.mjs` | patches applied to ws-scrcpy-web at build time (loopback bind; speed-proportional scrolling) |
 | `scripts/test-instance.sh` | disposable local dev instance |
 | `policy/tailscale-policy.hujson` | Tailscale access rules template |
+| `docs/screenshots/` | README screenshots (demo mode) |
+| `README.no.md` | Norwegian documentation |
 
 ## Credits and license
 
