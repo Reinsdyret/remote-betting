@@ -629,7 +629,7 @@
                 state.sidebar = !state.sidebar; store.set('sidebar', state.sidebar);
                 ui.body.classList.toggle('no-sidebar', !state.sidebar);
             }, { class: 'only-desktop' }),
-            h('div', { class: 'brand' }, h('span', { class: 'logo' }, icon('phone')), 'Fjernstyring'),
+            h('div', { class: 'brand' }, h('span', { class: 'logo' }, icon('phone')), 'remote-betting'),
             h('div', { class: 'summary' },
                 h('span', { class: `live-dot ${state.trackerOnline || DEMO ? 'on' : ''}`, title: state.trackerOnline ? 'Tilkoblet serveren' : 'Ikke kontakt med serveren' }),
                 ' ', h('b', { text: String(online) }), ` ${online === 1 ? 'enhet' : 'enheter'}`,
@@ -879,7 +879,7 @@
                 }
             },
         },
-            h('div', { class: 'brand' }, h('span', { class: 'logo' }, icon('phone')), h('h1', { text: 'Fjernstyring' })),
+            h('div', { class: 'brand' }, h('span', { class: 'logo' }, icon('phone')), h('h1', { text: 'remote-betting' })),
             h('p', { text: 'Logg inn for å se enhetene dine.' }),
             h('label', { class: 'field' }, 'Brukernavn', user),
             h('label', { class: 'field' }, 'Passord', pass),
