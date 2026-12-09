@@ -1,0 +1,184 @@
+# remote-betting
+
+See and control the Android phones plugged into your computer from a browser: on the same computer, or from your own phone anywhere in the world, privately over [Tailscale](https://tailscale.com). Useful for testing your own apps on a shelf of real devices without swapping phones around.
+
+It is a thin, security-focused layer on top of [ws-scrcpy-web](https://github.com/bilbospocketses/ws-scrcpy-web) (which in turn uses [scrcpy](https://github.com/Genymobile/scrcpy)):
+
+- **A new panel UI**: device list, several live phones side by side on desktop, one full-screen phone at a time on mobile, a settings page, an access log, quality presets and a demo mode.
+- **Locked down by default**: the app only listens on `127.0.0.1`. Remote access goes only through `tailscale serve` (HTTPS, inside your tailnet), never the public internet. Login is required, and an access-log proxy records who connected and alerts on anyone unexpected.
+- **No background services**: nothing autostarts. One command starts everything, one stops it, and one removes all of it.
+
+| Desktop: several phones side by side | Mobile: one phone at a time |
+|---|---|
+| ![Desktop panel with three demo phones open](docs/screenshots/desktop.png) | <img src="docs/screenshots/mobile-device.png" alt="One demo phone full screen on mobile" width="260"> |
+| ![Settings page](docs/screenshots/settings.png) | <img src="docs/screenshots/mobile-list.png" alt="Device list on mobile" width="260"> |
+
+*Screenshots are from the built-in demo mode (`/panel/?demo`), not real devices.*
+
+```
+Your phone/laptop (Tailscale) ──WireGuard──> this computer: tailscaled (userspace, no root)
+   https://<name>.<tailnet>.ts.net               │ tailscale serve (HTTPS, tailnet only)
+                                                 ▼
+                              127.0.0.1:8080  access-log proxy + panel
+                                                 ▼
+                              127.0.0.1:8000  ws-scrcpy-web (patched: loopback only)
+                                                 ▼ USB / adb
+                              Android phones (unchanged, no Tailscale on them)
+```
+
+> **Status:** works on macOS (Apple silicon tested). Linux and Windows are not supported yet. The panel text and script output are currently in Norwegian. English translations are welcome.
+
+## Requirements
+
+On the computer the phones are plugged into:
+
+| What | Why | How to get it |
+|---|---|---|
+| macOS (Apple silicon or Intel) | only platform supported so far | |
+| [Homebrew](https://brew.sh) | installs Tailscale and adb | `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"` |
+| git | fetches ws-scrcpy-web | `xcode-select --install` |
+| [nvm](https://github.com/nvm-sh/nvm#installing-and-updating) | installs the Node version the app needs (your default Node is untouched) | see link |
+| adb (Android platform-tools) | talks to the phones | installed by `./setup.sh` (`brew install --cask android-platform-tools`) |
+| Tailscale CLI | private remote access | installed by `./setup.sh` (`brew install tailscale`, CLI only; **not** the Tailscale app) |
+| Node 24 | runs the app | installed by `./setup.sh` via nvm |
+| ~1 GB free disk | app + build | |
+
+On each Android phone you want to control:
+
+1. Settings → About phone → tap **Build number** 7 times to unlock Developer options.
+2. Developer options → turn on **USB debugging**.
+3. Plug it in, unlock it and accept **"Allow USB debugging?"** (tick "Always allow from this computer").
+
+Some brands need an extra switch:
+- **Honor/Huawei:** "Allow ADB debugging in charge only mode".
+- **Xiaomi:** "USB debugging (Security settings)". Without it, touch input does not work.
+
+For remote access you also need a free Tailscale account and the Tailscale app on the phone or laptop you will control from. See [Tailscale step by step](#tailscale-step-by-step).
+
+## Quick start (local only)
+
+```bash
+git clone <this repo> && cd <repo>
+./setup.sh             # one-time install and build (can be re-run safely)
+./start.sh --local     # start without Tailscale
+```
+
+Open **http://127.0.0.1:8080** on the same computer.
+
+The first time:
+1. Open **http://127.0.0.1:8080/?classic=1** → **Settings → Users** and create an admin user with a strong password.
+2. Turn on **require login**. `./start.sh` (the remote mode) refuses to expose anything until login is on.
+3. Go back to http://127.0.0.1:8080. The classic page has a "← Tilbake til panelet" (back to panel) button in the bottom-left corner. Sign in and give each phone a name.
+
+`./stop.sh` stops everything.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `./setup.sh` | Installs and builds. Re-run after changing `WSW_VERSION` in `config.env` |
+| `./start.sh` | Starts the app, proxy and Tailscale, then prints the URL to open |
+| `./start.sh --local` | Starts without Tailscale (local use and first-time setup) |
+| `./stop.sh` | Stops everything and verifies nothing is left running or listening |
+| `./status.sh` | Processes, ports, Tailscale, connected phones, recent visitors and alerts |
+| `./uninstall.sh` | Removes everything (asks first) and lists the manual steps left |
+| `scripts/test-instance.sh start\|stop` | Throw-away dev instance on http://127.0.0.1:8180/panel/ (own database, no login, no Tailscale) |
+
+Settings live in `config.env`. It is created from `config.example.env` the first time any script runs.
+
+## Tailscale step by step
+
+Tailscale makes this computer reachable from *your* devices only, over an encrypted connection, without opening any ports on your router.
+
+1. **Create an account.** Sign up at [tailscale.com](https://tailscale.com) (the free Personal plan is enough). Sign in with an identity provider (Google, GitHub, Apple, Microsoft) that has **two-factor authentication** with an authenticator app or passkey, not SMS. Whoever controls that login controls your phones.
+2. **Enable DNS names and HTTPS.** In the [admin console](https://login.tailscale.com/admin/dns) under **DNS**, turn on **MagicDNS**, then **HTTPS Certificates**.
+3. **Pick a neutral machine name.** Set `TS_HOSTNAME` in `config.env`, e.g. `phone-host`. The name ends up in a public certificate log, so don't use your own name.
+4. **Connect this computer.** Run `./start.sh`.
+   - The first time, it prints a login link. Open it and approve the machine.
+   - `start.sh` checks that login is required in the app, that the ports are loopback-only and that Funnel is off. Only then does it turn on `tailscale serve`.
+   - At the end it prints your URL, e.g. `https://phone-host.tailXXXX.ts.net/`.
+5. **Connect your phone.** Install the Tailscale app ([iOS](https://apps.apple.com/app/tailscale/id1470499037) / [Android](https://play.google.com/store/apps/details?id=com.tailscale.ipn)), sign in with the **same account** and switch it on.
+6. **Test it.** Turn off Wi-Fi on your phone (mobile data only) and open the URL. You should see the panel's login page with a valid certificate.
+7. **Note the two addresses.** Under [Machines](https://login.tailscale.com/admin/machines) every device has a `100.x.y.z` address. `./status.sh` also shows this computer's.
+8. **Turn on alerts.** In `config.env`, set:
+   - `EXPECTED_LOGIN` to your Tailscale login (e.g. `you@github`; `logs/access.log` shows the exact value after your first visit)
+   - `EXPECTED_PHONE_IP` to your phone's `100.x` address
+
+   Anyone else who connects triggers a desktop notification and a line in `logs/alerts.log`.
+9. **Lock down the tailnet.** By default every device in your tailnet can reach every other.
+   1. Put the two addresses into `policy/tailscale-policy.hujson`.
+   2. Paste the whole file into [Access controls](https://login.tailscale.com/admin/acls/file), replacing the default policy.
+   3. Save. The console refuses to save if the built-in tests fail.
+
+   Now only your phone can reach this computer, and only on port 443.
+10. **Restart.** Run `./stop.sh && ./start.sh`.
+
+Recommended extras in the admin console:
+- **Device approval**, so new devices must be approved.
+- Keep **key expiry** on for all devices.
+- Bookmark the Machines page for when you lose your phone.
+
+Troubleshooting:
+- **"Site can't be reached" or "domain not found" on the phone:** check that the Tailscale app is switched on and that MagicDNS and HTTPS are enabled.
+- **The `.ts.net` URL doesn't open on the host computer itself:** that is expected. Tailscale runs in userspace mode (no root, no system network changes). Use http://127.0.0.1:8080 locally.
+- **A phone is plugged in but not listed:** run `./status.sh`.
+  - Phone not shown by adb at all: try another cable or port. Some ports and cables are charge-only, and many USB-C dongles can't power several phones. Also look for a macOS "Allow accessory to connect?" prompt.
+  - Phone shown as `unauthorized`: unlock it and accept the debugging prompt.
+
+## Using the panel
+
+- **Desktop:** click a phone in the list to open it as a tile. You can open several side by side, and S/M/L changes the size. Your keyboard goes to the active tile only: the one with the blue border and the "tastatur" badge.
+- **Mobile:** pick a phone and it opens full screen, with Back/Home/Recents at the bottom.
+- **⋯ on a phone:** volume, power, screen off/on, screenshot, reconnect, all controls, rename.
+- **Settings (gear):** image quality presets (data saver up to the phone's native resolution), scroll speed, device names, password change, access log, and the original ws-scrcpy-web page.
+- **Recording a demo?** Settings → "Skjul sensitiv info" hides serial numbers, your username, IP addresses and Tailscale logins in the panel. The phone screens themselves are shown as they are, and the classic page is not covered. Record from http://127.0.0.1:8080 so your tailnet name isn't visible in the address bar.
+- **Demo mode** with fake devices and no phones needed: `/panel/?demo` gives 5 devices, `/panel/?demo=20` up to 60.
+
+## Security notes
+
+- The app is patched to listen on `127.0.0.1` only (`scripts/patch-bind.sh`). `./setup.sh` aborts if an upstream update changes the code so the patch no longer applies.
+- **Behind any local proxy, every request looks like it comes from the machine itself.** ws-scrcpy-web treats such requests as trusted local admin. That is why this project:
+  - refuses to start remote mode unless login is required
+  - blocks the app's local-only admin endpoints (shutdown, service install, self-update, dependency download, local TLS, embed) in the proxy
+
+  Keep both of these if you change the setup.
+- Use `tailscale serve`, **never** `tailscale funnel`. The policy has no funnel attribute and `start.sh` stops if Funnel is on.
+- The browser terminal (adb shell) is deliberately not built. The app's file browser cannot be disabled; it is protected by login and the access rules.
+- `logs/access.log` records every request and stream with Tailscale login and IP. The query string is never logged.
+- Never commit `state/` (Tailscale keys), `data/` (password hash), `logs/` or `config.env`. They are in `.gitignore`.
+
+**If you lose the phone you control from:**
+1. In [admin → Machines](https://login.tailscale.com/admin/machines), click **Remove** on that phone.
+2. Change the panel password and the password of your Tailscale login.
+3. Run `./stop.sh`.
+4. A new phone gets a new `100.x` address, so update `policy/` and `config.env`.
+
+## Uninstall
+
+`./uninstall.sh` stops everything, logs this machine out of Tailscale, removes the Tailscale CLI and the Node version it installed, and deletes `app/ data/ state/ logs/ run/`. It then prints the manual steps that remain:
+- remove the machine in the Tailscale admin console
+- reset the access policy
+
+adb (`android-platform-tools`) is left installed. Remove it with `brew uninstall --cask android-platform-tools` if you don't need it.
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `setup.sh`, `start.sh`, `stop.sh`, `status.sh`, `uninstall.sh` | the commands above |
+| `config.example.env` | settings template |
+| `panel/` | the panel UI (plain HTML/CSS/JS, no build step) |
+| `proxy/access-log-proxy.mjs` | loopback proxy: access log, alerts, endpoint blocklist, serves the panel and its device list |
+| `scripts/patch-bind.sh`, `scripts/patch-scroll.mjs` | patches applied to ws-scrcpy-web at build time (loopback bind; speed-proportional scrolling) |
+| `scripts/test-instance.sh` | disposable local dev instance |
+| `policy/tailscale-policy.hujson` | Tailscale access rules template |
+
+## Credits and license
+
+- [ws-scrcpy-web](https://github.com/bilbospocketses/ws-scrcpy-web) by bilbospocketses (GPL-3.0): the server, streaming and the original UI. It is fetched and built by `setup.sh`, not vendored.
+- [scrcpy](https://github.com/Genymobile/scrcpy) by Genymobile (Apache-2.0): the on-device server.
+- [Tailscale](https://tailscale.com): remote access.
+
+This project is licensed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
+
+Only control devices you own or are allowed to control.

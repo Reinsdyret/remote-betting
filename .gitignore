@@ -1,0 +1,22 @@
+# Your own settings (copy config.example.env -> config.env)
+config.env
+
+# Generated at runtime. Never commit these:
+# - state/: Tailscale node keys for this computer
+# - data/:  app database (password hash, device labels), app logs, dependency links
+# - logs/:  access log with Tailscale logins and IP addresses
+# - run/:   PID files and the local test instance
+state/
+data/
+logs/
+run/
+
+# Downloaded and built by ./setup.sh
+app/
+node_modules/
+
+# OS / editor noise
+.DS_Store
+*.swp
+.vscode/
+.idea/

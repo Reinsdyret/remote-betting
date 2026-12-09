@@ -1,0 +1,40 @@
+// Tailscale access rules. Paste into https://login.tailscale.com/admin/acls/file
+// and replace the ENTIRE default policy. Fill in the two 100.x addresses first:
+//   - phone-host: the computer the phones are plugged into (./status.sh shows it, or admin → Machines)
+//   - my-phone:   the phone/laptop you control them from (Tailscale app, or admin → Machines)
+// To allow more viewers (e.g. a laptop), add them to "hosts" and to "src" below.
+{
+	"hosts": {
+		"my-phone":   "100.X.X.X",
+		"phone-host": "100.Y.Y.Y",
+	},
+
+	// The ONLY thing allowed in the tailnet: your phone -> the host on HTTPS (443).
+	// Everything else (other devices, other ports, host -> your phone) is blocked.
+	"grants": [
+		{
+			"src": ["my-phone"],
+			"dst": ["phone-host"],
+			"ip":  ["tcp:443"],
+		},
+	],
+
+	// No Tailscale SSH.
+	"ssh": [],
+
+	// Deliberately NO "nodeAttrs" with "funnel": that way Funnel (public internet)
+	// cannot be switched on, not even by accident.
+
+	// The admin console refuses to save the policy if these tests fail.
+	"tests": [
+		{
+			"src":    "my-phone",
+			"accept": ["phone-host:443"],
+			"deny":   ["phone-host:8000", "phone-host:8080", "phone-host:22", "phone-host:5037"],
+		},
+		{
+			"src":  "phone-host",
+			"deny": ["my-phone:443", "my-phone:22"],
+		},
+	],
+}
