@@ -1,4 +1,4 @@
-# Fjernstyring av Android-mobiler (fase 1: Mac)
+# Fjernstyring av Android-mobiler (Mac)
 
 > English documentation: [README.md](README.md). Denne norske versjonen er den opprinnelige bruksanvisningen.
 
@@ -98,11 +98,3 @@ Ingen autostart, ingen åpne porter, ingen Funnel. Alt ligger i denne mappen.
    verdi og start på nytt, så skal du få et varsel.
 5. En annen enhet i tailnettet (om du har en) skal ikke nå URL-en.
 6. `./stop.sh`: URL-en svarer ikke lenger, og Mac-en vises som offline i admin.
-
-## Fase 2 (skisse)
-En egen boks som alltid er på: helst en N100 mini-PC (x86; appens Docker-image og AppImage er for x86),
-eller en Raspberry Pi 5. Bruk en USB-hub med egen strømforsyning og eventuelt en liten UPS. Installer
-Debian/Ubuntu med diskkryptering og `ufw default deny incoming`. tailscaled og appen kjører som
-systemd-tjenester med samme 127.0.0.1-patch, logg-proxy og `tailscale serve`. Boksen får `tag:phonehost`
-i tilgangsreglene. På mobilene slår du på "Disable adb authorization timeout", "Stay awake" og en
-ladegrense på 80 %.
