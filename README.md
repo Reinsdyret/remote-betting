@@ -179,6 +179,19 @@ adb (`android-platform-tools`) is left installed. Remove it with `brew uninstall
 | `docs/screenshots/` | README screenshots (demo mode) |
 | `README.no.md` | Norwegian documentation |
 
+## Support the project
+
+If this saves you time and you want to give something back, donations are very welcome. The panel has the same list behind the ♥ button in the top bar.
+
+| Network | You can send | Address |
+|---|---|---|
+| Bitcoin | BTC | `bc1qvnxlsfrj5cqdw65etuvs3sd6aqv4hx7zzkcl9c` |
+| Ethereum mainnet | ETH, USDC (ERC-20) | `0x8F30264daE0528Fb589ccb34407f9a2808A68968` |
+| Polygon PoS | POL, USDC, USDC.e | `0x8F30264daE0528Fb589ccb34407f9a2808A68968` |
+| Monero | XMR | `88yKbu4xY33FJw6zjg3sfUBwHrwHotwKXiXJs4BiDf4JiXrkYtCkZoQPy4ZpLzmNhEi7VQbSfsjaELKCZF9NAyw653p73Qr` |
+
+Ethereum and Polygon share an address but are separate networks. Pick the right network in your wallet, because coins sent on a network not listed here may be lost.
+
 ## Credits and license
 
 - [ws-scrcpy-web](https://github.com/bilbospocketses/ws-scrcpy-web) by bilbospocketses (GPL-3.0): the server, streaming and the original UI. It is fetched and built by `setup.sh`, not vendored.
